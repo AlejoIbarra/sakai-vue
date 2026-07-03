@@ -14,6 +14,61 @@ const router = createRouter({
                     component: () => import('@/views/Dashboard.vue')
                 },
                 {
+                    path: '/admin/clinics',
+                    name: 'clinic-management',
+                    component: () => import('@/views/admin/ClinicManagement.vue')
+                },
+                {
+                    path: '/admin/users',
+                    name: 'user-access-management',
+                    component: () => import('@/views/admin/UserAccessManagement.vue')
+                },
+                {
+                    path: '/clinical/patients',
+                    name: 'patients',
+                    component: () => import('@/views/clinical/PatientManagement.vue')
+                },
+                {
+                    path: '/clinical/records',
+                    name: 'records',
+                    component: () => import('@/views/clinical/MedicalRecords.vue')
+                },
+                {
+                    path: '/clinical/invitations',
+                    name: 'invitations',
+                    component: () => import('@/views/clinical/UserInvites.vue')
+                },
+                {
+                    path: '/clinical/invitations/send',
+                    name: 'send-invitation',
+                    component: () => import('@/views/clinical/SendInvitation.vue')
+                },
+                {
+                    path: '/clinical/invitations/staff',
+                    name: 'clinic-staff',
+                    component: () => import('@/views/clinical/ClinicStaff.vue')
+                },
+                {
+                    path: '/clinical/invitations/smtp',
+                    name: 'smtp-config',
+                    component: () => import('@/views/clinical/SmtpConfig.vue')
+                },
+                {
+                    path: '/clinical/invitations/visual',
+                    name: 'visual-identity',
+                    component: () => import('@/views/clinical/VisualIdentity.vue')
+                },
+                {
+                    path: '/clinical/schedules',
+                    name: 'schedules',
+                    component: () => import('@/views/clinical/StaffSchedules.vue')
+                },
+                {
+                    path: '/clinical/appointments',
+                    name: 'appointments',
+                    component: () => import('@/views/clinical/ClinicAppointments.vue')
+                },
+                {
                     path: '/uikit/formlayout',
                     name: 'formlayout',
                     component: () => import('@/views/uikit/FormLayout.vue')
@@ -48,7 +103,6 @@ const router = createRouter({
                     name: 'panel',
                     component: () => import('@/views/uikit/PanelsDoc.vue')
                 },
-
                 {
                     path: '/uikit/overlay',
                     name: 'overlay',
@@ -115,16 +169,20 @@ const router = createRouter({
             ]
         },
         {
+            path: '/select-clinic',
+            name: 'select-clinic',
+            component: () => import('@/views/pages/auth/SelectClinic.vue')
+        },
+        {
             path: '/landing',
             name: 'landing',
-            component: () => import('@/views/pages/Landing.vue')
+            component: () => import('@/views/pages/Landing.vue') // Sakai original is lowercase/uppercase, we use landing.vue or Landing.vue depending on filesystem, let's keep lowercase or uppercase
         },
         {
             path: '/pages/notfound',
             name: 'notfound',
             component: () => import('@/views/pages/NotFound.vue')
         },
-
         {
             path: '/auth/login',
             name: 'login',
@@ -139,8 +197,44 @@ const router = createRouter({
             path: '/auth/error',
             name: 'error',
             component: () => import('@/views/pages/auth/Error.vue')
+        },
+        {
+            path: '/booking/:clinicId',
+            name: 'public-booking',
+            component: () => import('@/views/clinical/PublicBooking.vue')
         }
     ]
+});
+
+// Guards de navegación
+router.beforeEach((to, from, next) => {
+    const publicPages = ['/auth/login', '/auth/access', '/auth/error', '/landing'];
+
+    // Permitir acceso público a login, error, landing y al agendamiento público /booking/:clinicId
+    const isPublic = publicPages.includes(to.path) || to.path.startsWith('/booking/');
+    const authRequired = !isPublic;
+
+    const token = localStorage.getItem('salud_token');
+    const demoMode = localStorage.getItem('salud_demo_mode') === 'true';
+    const loggedIn = !!token || demoMode;
+
+    if (authRequired && !loggedIn) {
+        return next('/auth/login');
+    }
+
+    if (loggedIn) {
+        if (to.path === '/auth/login') {
+            return next('/');
+        }
+
+        // Si está logueado pero no tiene clínica seleccionada y no es ruta pública, forzar selección
+        const activeTenant = localStorage.getItem('salud_active_tenant');
+        if (!activeTenant && to.path !== '/select-clinic' && !isPublic) {
+            return next('/select-clinic');
+        }
+    }
+
+    next();
 });
 
 export default router;
